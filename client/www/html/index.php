@@ -87,6 +87,8 @@ if ($subdirectory === false || $subdirectory === '') {
           <li><a class="dropdown-item" target="_blank" href="documents/radFileFormats_20050408.pdf"> CODAR File Formats</a></li>
           <li><a class="dropdown-item" target="_blank" href="https://gnome.orr.noaa.gov/doc/pygnome/file_formats/index.html"> GNOME Data Formats</a></li>
           <li><a class="dropdown-item" target="_blank" href="documents/HFRNet_WERA_LonLatUV_RDL.pdf"> WERA File Formats</a></li>
+          <li><a class="dropdown-item" target="_blank" rel="noopener" href="https://github.com/ioos/hfrnet-rtv/">HFRNet RTV Code GitHub Repository</a></li>
+          <li><a class="dropdown-item" target="_blank" rel="noopener" href="https://github.com/ioos/hfrnet-web">HFRNet Website Code GitHub Repository</a></li>
         </ul>
       </li>
     </ul>
