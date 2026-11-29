@@ -32,6 +32,63 @@ iframe{
   margin-top: -20px;
 }
 
+.gm-style-iw-d.station-placemark-popup {
+  margin-top: 0;
+}
+
+.gm-style-iw-d.station-placemark-popup,
+.map-data-popup {
+  padding: 2px 8px 8px 4px;
+  line-height: 1.5;
+}
+
+.station-placemark-pin {
+  display: block;
+  margin-block: 0.4rem;
+}
+
+.station-placemark-pin + br {
+  display: none;
+}
+
+.station-placemark-popup a[href*="/diagnostics"] {
+  display: inline-block;
+  margin-top: 0.5rem;
+}
+
+.gm-style-iw-d:has(.map-data-popup) {
+  margin-top: -12px;
+}
+
+.map-data-popup {
+  display: grid;
+  gap: 0.875rem;
+}
+
+.map-data-popup-time {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.map-data-popup legend {
+  float: none;
+  margin-bottom: 0.4rem;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.map-data-popup > button {
+  justify-self: start;
+}
+
+.current-vector-reading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+
 .app-container {
   height: calc(100% - 54px);
 }

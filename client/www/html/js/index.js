@@ -129,6 +129,25 @@ if (currentSettings["time"] * 1000 < MIN_TIME) {
   currentSettings["time"] = MIN_TIME / 1000;
 }
 
+function formatPopupTime(epochMs, timezone, missing) {
+  const utc = getDateTimeFromEpoch(epochMs, "UTC", 0);
+  const local = missing
+    ? "(no data within &plusmn;60 min)"
+    : getDateTimeFromEpoch(epochMs, timezone, 0);
+  return `${utc}<br>${local}`;
+}
+
+function renderPopupTime(time) {
+  const epochMs = (time ?? currentSettings["time"]) * 1000;
+  const missing = time == null;
+  return `<div class="map-data-popup-time">
+    <b>Time:</b>
+    <div id="iw-time-display" data-epoch-ms="${epochMs}" data-missing="${missing}">
+      ${formatPopupTime(epochMs, getSelectedTimezone(), missing)}
+    </div>
+  </div>`;
+}
+
 /**
  * Delete all wave markers from the map.
  */
@@ -185,31 +204,20 @@ async function getWavesData() {
           zIndex: hasData ? 1 : 0,
         });
 
-        // Show the data sentence's actual measurement timestamp; fall back to
-        // the selected time with a note when no data was found nearby.
-        const timeHtml =
-          time !== null && time !== undefined
-            ? `${getDateTimeFromEpoch(time * 1000, "UTC", 0)}<br>
-              ${getDateTimeFromEpoch(time * 1000, getSelectedTimezone(), 0)}`
-            : `${getDateTimeFromEpoch(currentSettings["time"] * 1000, "UTC", 0)}<br>
-              (no data within &plusmn;60 min)`;
-
-        const content = `<div class='iw'>
-          Station ID: ${site}<br />
-          Affiliation: ${net}<br />
-          Coords: ${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}<br>
-          <div style="display: flex; align-items: flex-start;">
-            <div style="width: 40px;"><b>Time:</b></div>
-            <div id="iw-time-display" style="text-align: left;">
-              ${timeHtml}
-            </div>
+        const content = `<div class="map-data-popup">
+          <div>
+            <div><b>Station ID:</b> ${site}</div>
+            <div><b>Affiliation:</b> ${net}</div>
+            <div><b>Coords:</b> ${coords[1].toFixed(4)}, ${coords[0].toFixed(4)}</div>
+            ${renderPopupTime(time)}
           </div>
-          <fieldset><legend>Wave Data</legend>
-            Height: ${fmtValue(MWHT, " m")}<br />
-            Period: ${fmtValue(MWPD, " seconds")}<br />
-            Wave Direction: ${fmtValue(WAVB, "°")}<br />
-            Wind Direction: ${fmtValue(WNDB, "°")}
-          </fieldset><br />
+          <fieldset>
+            <legend>Wave Data</legend>
+            <div><b>Height:</b> ${fmtValue(MWHT, " m")}</div>
+            <div><b>Period:</b> ${fmtValue(MWPD, " seconds")}</div>
+            <div><b>Wave Direction:</b> ${fmtValue(WAVB, "°")}</div>
+            <div><b>Wind Direction:</b> ${fmtValue(WNDB, "°")}</div>
+          </fieldset>
           <button type='button' class='btn btn-primary' id='liveToastBtn'>Time History</button>
         </div>`;
 
@@ -622,7 +630,8 @@ function onTimezoneChange() {
   // Update info window time display if it's open
   const iwTimeDisplay = document.getElementById("iw-time-display");
   if (iwTimeDisplay) {
-    iwTimeDisplay.innerHTML = `${getDateTimeFromEpoch(epochMs, "UTC", 0)}<br>${getDateTimeFromEpoch(epochMs, newTz, 0)}`;
+    const { epochMs, missing } = iwTimeDisplay.dataset;
+    iwTimeDisplay.innerHTML = formatPopupTime(Number(epochMs), newTz, missing === "true");
   }
   
   // If plot panel is open, refresh with new timezone
@@ -819,22 +828,23 @@ function createInfoWindow(closestRadial, prod) {
   }
 
   const content = `
-    <div class='iw'>
-      <b>Coords:</b> ${latlon[1].toFixed(4)}, ${latlon[0].toFixed(4)}<br>
-      <b>Resolution:</b> ${prod}, ${timeseries}<br>
-      <div style="display: flex; align-items: flex-start;">
-        <div style="width: 40px;"><b>Time:</b></div>
-        <div id="iw-time-display" style="text-align: left;">
-          ${getDateTimeFromEpoch(currentSettings['time'] * 1000, "UTC", 0)}<br>
-          ${getDateTimeFromEpoch(currentSettings['time'] * 1000, getSelectedTimezone(), 0)}
-        </div>
+    <div class="map-data-popup">
+      <div>
+        <div><b>Coords:</b> ${latlon[1].toFixed(4)}, ${latlon[0].toFixed(4)}</div>
+        <div><b>Resolution:</b> ${prod}, ${timeseries}</div>
+        ${renderPopupTime(currentSettings["time"])}
       </div>
-      <br>
-      <fieldset><legend>Current Vector</legend>
-      <img src='img/php/vi.php?u=${+u.toFixed(1)}&v=${v.toFixed(1)}&range=0,50&scheme=${currentSettings['cb']}&heading=${head.toFixed(2)}' alt='Direction' width='65' height='65' align='right' style="margin-right: 5px;">
-      <b>U:</b> ${u.toFixed(1)}, <b>V:</b> ${v.toFixed(1)}<br>
-      <b>Mag:</b> ${magni.toFixed(2)} cm/s<br>
-      <b>Dir:</b> ${head.toFixed(2)}° from N</fieldset>
+      <fieldset>
+        <legend>Current Vector</legend>
+        <div class="current-vector-reading">
+          <div>
+            <div><b>U:</b> ${u.toFixed(1)}, <b>V:</b> ${v.toFixed(1)}</div>
+            <div><b>Mag:</b> ${magni.toFixed(2)} cm/s</div>
+            <div><b>Dir:</b> ${head.toFixed(2)}° from N</div>
+          </div>
+          <img src='img/php/vi.php?u=${+u.toFixed(1)}&v=${v.toFixed(1)}&range=0,50&scheme=${currentSettings['cb']}&heading=${head.toFixed(2)}' alt='Direction' width='56' height='56'>
+        </div>
+      </fieldset>
       <button type='button' class='btn btn-primary' id='liveToastBtn'>Time History</button>
     </div>
   `;
@@ -861,6 +871,49 @@ function createInfoWindow(closestRadial, prod) {
   }
 }
 
+function getLegacyStationPinColor(description) {
+  // Match the age bands in the station KML for cached descriptions with a spacer.
+  const age = description.match(/Age:\s*(?:(-?\d+) days?\s+)?(-?\d+):-?\d+\s*\(HH:MM\)/);
+  if (!age) return "wht";
+
+  const hours = Number(age[1] || 0) * 24 + Number(age[2]);
+  if (hours < 5) return "grn";
+  if (hours < 10) return "ylw";
+  if (hours < 30 * 24) return "red";
+  return "wht";
+}
+
+function observeStationPopups(mapElement) {
+  // Google Maps renders the KML description when a station marker is clicked.
+  new MutationObserver(() => {
+    mapElement.querySelectorAll(".gm-style-iw-d").forEach((popup) => {
+      const description = popup.textContent;
+      const diagnosticsLink = popup.querySelector('a[href*="/diagnostics"]');
+      const isStation = diagnosticsLink !== null && description.includes("Station ID:");
+      popup.classList.toggle("station-placemark-popup", isStation);
+      if (!isStation) return;
+
+      const pin = popup.querySelector('img[alt=""]');
+      if (pin) {
+        pin.classList.add("station-placemark-pin");
+        // Google Maps proxies the spacer URL, so use its original dimensions.
+        if (pin.matches('[width="250"][height="16"]')) {
+          pin.width = 32;
+          pin.height = 32;
+          pin.src = `https://maps.google.com/mapfiles/kml/paddle/${getLegacyStationPinColor(description)}-blank.png`;
+        }
+      }
+
+      // Older KML descriptions can repeat the name already shown in the heading.
+      const title = popup.querySelector("b");
+      if (title && !title.textContent.includes(":")) {
+        if (title.nextSibling?.nodeName === "BR") title.nextSibling.remove();
+        title.remove();
+      }
+    });
+  }).observe(mapElement, { childList: true, subtree: true });
+}
+
 
 /**
  * Initializes the Google Map, sets up overlays, event listeners, and loads initial data.
@@ -874,7 +927,8 @@ async function initMap() {
   setColorbar();
   setColorbarWaves();
 
-  map = new Map(document.getElementById("map"), {
+  const mapElement = document.getElementById("map");
+  map = new Map(mapElement, {
     zoom: currentSettings["zm"],
     mapId: "DEMO_MAP_ID",
     mapTypeId: "terrain",
@@ -896,6 +950,7 @@ async function initMap() {
     }
   });
 
+  observeStationPopups(mapElement);
   infowindow = new google.maps.InfoWindow();
   lineSymbol = { path: google.maps.SymbolPath.FORWARD_OPEN_ARROW };
 

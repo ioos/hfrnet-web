@@ -45,6 +45,13 @@ require_once('/var/www/lib/rtv/Db.php');
 function getStationKml($hdr,&$mat) { 
   global $url_comp;
   $ihdr = array_flip($hdr);
+  $pinBaseUrl = 'https://maps.google.com/mapfiles/kml/paddle/';
+  $pinImages = array(
+    'hfg' => $pinBaseUrl . 'grn-blank.png',
+    'hfy' => $pinBaseUrl . 'ylw-blank.png',
+    'hfr' => $pinBaseUrl . 'red-blank.png',
+    'hfw' => $pinBaseUrl . 'wht-blank.png',
+  );
 
   ob_start();
   echo('<'.'?xml version="1.0" encoding="UTF-8"?'.">\n");
@@ -56,7 +63,7 @@ function getStationKml($hdr,&$mat) {
      <color>ffffffff</color>
      <scale>0.5</scale>
      <Icon>
-      <href>http://maps.google.com/mapfiles/kml/paddle/grn-blank.png</href>
+      <href>'.$pinImages['hfg'].'</href>
      </Icon>
      <hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
     </IconStyle>
@@ -74,7 +81,7 @@ function getStationKml($hdr,&$mat) {
      <color>ffffffff</color>
      <scale>0.6</scale>
      <Icon>
-      <href>http://maps.google.com/mapfiles/kml/paddle/ylw-blank.png</href>
+      <href>'.$pinImages['hfy'].'</href>
      </Icon>
      <hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
     </IconStyle>
@@ -92,7 +99,7 @@ function getStationKml($hdr,&$mat) {
      <color>ffffffff</color>
      <scale>0.7</scale>
      <Icon>
-      <href>http://maps.google.com/mapfiles/kml/paddle/red-blank.png</href>
+      <href>'.$pinImages['hfr'].'</href>
      </Icon>
      <hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
     </IconStyle>
@@ -110,7 +117,7 @@ function getStationKml($hdr,&$mat) {
      <color>ffffffff</color>
      <scale>0.5</scale>
      <Icon>
-      <href>http://maps.google.com/mapfiles/kml/paddle/wht-blank.png</href>
+      <href>'.$pinImages['hfw'].'</href>
      </Icon>
      <hotSpot x="32" y="1" xunits="pixels" yunits="pixels"/>
     </IconStyle>
@@ -154,6 +161,8 @@ function getStationKml($hdr,&$mat) {
     } else { 
       $styleUrl = 'hfw';
     }
+    $stationPin = '<img src="' . $pinImages[$styleUrl] . '" width="32" height="32" alt=""/><br/>';
+
     if( $diffdays = floor($datediff/86400) ){
       $datediff = $datediff % 86400;
       $age = $diffdays . " days ";
@@ -188,39 +197,25 @@ function getStationKml($hdr,&$mat) {
           break;
       }
     }
-    if( $styleUrl == 'hfw' ){
-      // There's no radial file for this site
-      $desc = sprintf(
-        "<div>Station ID: %s<br/>Affiliation: %s<br/>".
-        "Coords: %0.4f, %0.4f<br/>%s, %s<br/>".
-        "<img src=\"http://cordc.ucsd.edu/imgs/spacer.gif\" width=\"250\"".
-        " height=\"16\" alt=\"\"/><br/>".
-        "No radial files within 10 days<br />".
-        "<a href=\"https://hfradar.ioos.us/hfrnet/diagnostics%s/?p=sta&sta=%s&net=%s&t=0\">".
-        "Station Diagnostics</a></div>",
-        $row[$ihdr['sta']], $row[$ihdr['net']],
-        $lat, $lon, $latdm, $londm,$stats,
-        $row[$ihdr['sta']], $row[$ihdr['net']]
-      );
+    $desc = sprintf(
+      '<div>Station ID: %s<br/>Affiliation: %s<br/>Coords: %0.4f, %0.4f<br/>%s, %s<br/>',
+      $row[$ihdr['sta']], $row[$ihdr['net']], $lat, $lon, $latdm, $londm
+    ) . $stationPin;
 
-    }
-    else {
-      $desc = sprintf(
-        "<div>Station ID: %s<br/>Affiliation: %s<br/>".
-        "Coords: %0.4f, %0.4f<br/>%s, %s<br/>".
-        "<img src=\"http://cordc.ucsd.edu/imgs/spacer.gif\" width=\"250\"".
-        " height=\"16\" alt=\"\"/><br/>".
-        "Ctr Freq: %.3f MHz<br/>Time: %s<br/>".
-        "Age: %s (HH:MM)<br/>Format: %s<br/><a ".
-        "href=\"https://hfradar.ioos.us/hfrnet/diagnostics%s/?p=sta&sta=%s&net=%s&t=0\">".
-        "Station Diagnostics</a></div>",
-        $row[$ihdr['sta']], $row[$ihdr['net']],
-        $lat, $lon, $latdm, $londm, $row[$ihdr['cfreq']],
-        gmdate("Y-m-d H:i:s",floatVal($row[$ihdr['mtime']]))." UTC",
-        $age, $row[$ihdr['format']],$stats,
-        $row[$ihdr['sta']], $row[$ihdr['net']]
+    if ($styleUrl === 'hfw') {
+      $desc .= 'No radial files within 10 days<br />';
+    } else {
+      $desc .= sprintf(
+        'Ctr Freq: %.3f MHz<br/>Time: %s UTC<br/>Age: %s (HH:MM)<br/>Format: %s<br/>',
+        $row[$ihdr['cfreq']], gmdate('Y-m-d H:i:s', floatVal($row[$ihdr['mtime']])),
+        $age, $row[$ihdr['format']]
       );
     }
+
+    $desc .= sprintf(
+      '<a href="https://hfradar.ioos.us/hfrnet/diagnostics%s/?p=sta&sta=%s&net=%s&t=0">Station Diagnostics</a></div>',
+      $stats, $row[$ihdr['sta']], $row[$ihdr['net']]
+    );
     echo('
 <Placemark>
   <name>'.htmlentities($name).'</name>

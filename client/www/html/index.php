@@ -519,38 +519,6 @@ if ($subdirectory === false || $subdirectory === '') {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
 <script src="js/jquery.datetimepicker.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/ms-dropdown@4.0.3/dist/js/dd.min.js"></script>
-<script>
-// Hide the duplicate KML station name inside placemark popups.
-// The large Google Maps title still comes from the placemark <name>.
-(function hideDuplicateStationPlacemarkTitle() {
-  function hideTitle() {
-    document.querySelectorAll('.gm-style-iw-d').forEach(function (element) {
-      var diagnosticsLink = element.querySelector('a[href*="/diagnostics"]');
-
-      if (!diagnosticsLink || !element.textContent.includes('Station ID:')) {
-        return;
-      }
-
-      element.querySelectorAll('b').forEach(function (title) {
-        if (title.textContent.includes(':')) {
-          return;
-        }
-
-        title.style.display = 'none';
-        if (title.nextSibling && title.nextSibling.nodeName === 'BR') {
-          title.nextSibling.remove();
-        }
-      });
-    });
-  }
-
-  new MutationObserver(hideTitle).observe(document.body, {
-    childList: true,
-    subtree: true
-  });
-  hideTitle();
-})();
-</script>
 
 </body>
 </html>
