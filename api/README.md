@@ -5,7 +5,7 @@ Compose or directly in a Python environment.
 
 ## Features
 - Serve data endpoints for radial and wave data.
-- Read-only totals dataset discovery and complete NetCDF metadata descriptions.
+- Read-only totals dataset discovery with links to the original NetCDF files.
 - FastAPI application with OpenAPI documentation at `/docs` and `/openapi.json`.
 - Configurable using environment variables.
 
@@ -63,9 +63,8 @@ Compose or directly in a Python environment.
 - `Dockerfile`: Docker image definition.
 - `docker-compose.yml`: Compose file for containerized deployment.
 - `.env.example`: Example environment variables configuration file.
-- `datasetapi.py`: Dataset discovery and metadata HTTP routes.
+- `datasetapi.py`: Dataset discovery HTTP routes.
 - `datasetcatalog.py`: Search validation, dataset identifiers, and access records.
-- `datasetmetadata.py`: Original NetCDF schema, attributes, and coordinate samples.
 
 ---
 
@@ -81,8 +80,6 @@ Compose or directly in a Python environment.
   periods, including the current period. Returns 204 when none match.
 - `/datasets/options`: Supported products, resolutions, regions, and search rules.
 - `/datasets`: Available totals files by product, geography, and time selection.
-- `/datasets/{dataset_id}/metadata`: Original NetCDF contents and bounded
-  coordinate samples. Use `coordinate_limit=0` for schema-only inspection.
 
 See [the dataset API contract and examples](DATASETS.md) for integration from an
 MCP server or another client. This repository does not implement an MCP server.

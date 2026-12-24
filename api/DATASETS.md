@@ -1,4 +1,4 @@
-# Totals dataset discovery and NetCDF metadata
+# Totals dataset discovery
 
 These read-only endpoints reuse the API's configured S3 client and totals file
 lookup. They require no catalog database or MCP runtime. Use `/docs` or
@@ -73,8 +73,6 @@ revisions can change later results.
 Each dataset record includes:
 
 - `dataset_id`: URL-safe identifier for the exact object key in this deployment.
-  Retain it verbatim for metadata requests. It does not resolve to a later file
-  revision automatically.
 - `product`, `resolution`, `region`, `filename`, and `object_key`.
 - `nominal_time`: UTC hour/month/year used for selection.
 - `observation_start`, `observation_end`, and `creation_time`: Parsed from the
@@ -93,56 +91,20 @@ an empty search returns 200 with `datasets=[]`. File discovery does not download
 NetCDF objects. Listings retain their existing five-minute cache policy, while
 latest lookup also retains empty listings for the duration of one request.
 
-## Describe a NetCDF file
+## Open a NetCDF file
 
-`GET /datasets/{dataset_id}/metadata?coordinate_limit=10` describes the original
-file, preserving native names such as `u_mean`, `TIME`, and `u_var`. It returns:
-
-- `dataset`: The exact dataset record and access links.
-- `dimensions`: Native dimension names and lengths.
-- `attributes`: Global attributes, normalized for JSON.
-- `variables`: Every variable, including coordinates, with dimensions, shape,
-  stored dtype, units (or null), attributes, selected encoding information, and
-  an `is_coordinate` flag.
-- `coordinates`: Bounded samples from coordinate variables. Each sample has
-  flattened `values`, dimension `selection` as `[start,stop)` indices,
-  `sample_shape`, and a `truncated` flag. Multidimensional samples are rectangular
-  prefixes containing no more than `coordinate_limit` values per variable.
-- `coordinate_roles`: Identified latitude, longitude, time, and depth variables.
-- `velocity_components`: Candidate eastward and northward variable names.
-  Identification first uses recognized `standard_name` attributes, then the
-  existing `u`/`v` and `u_mean`/`v_mean` aliases. Multiple matches are preserved;
-  each identified variable reports its role and identification source.
-
-Coordinate values are **stored values**. Interpret their units, calendar,
-`scale_factor`, `add_offset`, and fill/missing-value attributes as applicable.
-The endpoint does not derive, mask, or normalize scientific variables. Missing
-units remain null; nonfinite JSON numbers become null.
-
-`coordinate_limit` is between 0 and 1000, inclusive. With zero, no variable
-values are loaded by the NetCDF inspector. Xarray opens a seekable S3 range
-reader, fetching only the blocks needed for NetCDF headers and requested
-coordinate samples. Reads use 64 KiB blocks with a cache of up to 2 MiB per
-inspection; a block can also contain nearby scientific data. The complete file
-is not downloaded first. Files larger than 256 MiB are rejected from the
-object's reported size before any range reads. NetCDF inspection runs off
-the event loop and closes the file before returning. Metadata is returned
-directly as JSON; the response model documents the schema without validating
-the NetCDF-derived response through Pydantic again.
-
-Only valid totals keys under the configured root can be described. Arbitrary
-URLs, other buckets, and unrelated object paths are not accepted.
+Use an access link from the dataset record to open the original file with a
+NetCDF reader. Configure the reader with the credentials required by the
+data bucket or HTTPS service.
 
 ## Errors and limits
 
 | HTTP status | Meaning |
 | --- | --- |
-| 413 | File exceeds the metadata inspection size limit |
-| 422 | Invalid selector, cursor, dataset ID, or unreadable NetCDF file |
-| 404 | A valid dataset ID references a missing file |
+| 422 | Invalid selector or cursor |
 | 502 | Object storage is unavailable |
 | 503 | Dataset storage or HTTPS-link configuration is missing/invalid |
-| 504 | Discovery or metadata inspection exceeded 30 seconds |
+| 504 | Discovery exceeded 30 seconds |
 
 The existing `/latest` route also uses bounded lookup with `lookback_periods`
 between 1 and 744 (default 168). Its existing response shape and `any`/`all`
