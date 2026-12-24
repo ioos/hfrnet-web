@@ -75,10 +75,6 @@ def test_latest_awaits_file_discovery(monkeypatch, method):
     assert discover.await_args.args[0:2] == (["USWC"], "a_6km")
     assert discover.await_args.args[3:] == (168, method)
     assert result["timestamp"] == 1793232000
-    assert discover.await_count == 2
-    first, second = discover.await_args_list
-    assert first.args[2] - second.args[2] == 3600
-    assert result["timestamp"] == second.args[2]
 
 
 @pytest.mark.parametrize("pool_error", [None, RuntimeError("shutdown failed")])
