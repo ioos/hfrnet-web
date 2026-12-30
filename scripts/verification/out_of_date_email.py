@@ -1,23 +1,19 @@
 #!/usr/bin/env python3
 import os
 import sys
-import yaml
-import s3fs
-import smtplib
 from datetime import datetime, timedelta, timezone
-from email.message import EmailMessage
+from email.utils import getaddresses
+
+import boto3
+import s3fs
+import yaml
 
 # 1) CONFIGURATION
 BUCKET     = os.environ.get("HFRTV_BUCKET", "rps-nccf-hfrnet-dissemination-uat")
 PREFIX     = os.environ.get("HFRTV_PREFIX", "hfrtv")
 THRESH_MIN = int(os.environ.get("HFRTV_THRESHOLD_MIN", "90"))
 
-SMTP_HOST  = os.environ.get("SMTP_HOST", "email-smtp.us-east-1.amazonaws.com")
-# expects implicit SSL - on AWS SES this is port 465 or 2465
-SMTP_PORT  = int(os.environ.get("SMTP_PORT", 465))
-SMTP_USER  = os.environ["SMTP_USER"]
-SMTP_PASS  = os.environ["SMTP_PASS"]
-
+SES_AWS_PROFILE = os.environ.get("SES_AWS_PROFILE") or None
 EMAIL_FROM = os.environ.get("EMAIL_FROM", "admin@ioos.us")
 EMAIL_TO   = os.environ.get("EMAIL_TO", "nccf_pg_monitoring@noaa.gov, brian.zelenke@noaa.gov")
 
@@ -208,11 +204,7 @@ def main():
 
     # 5) send NCCF-style alert if any stale/missing products found
     if stale:
-        msg = EmailMessage()
         subject = f"[ALERT] HFRadar products stale (> {THRESH_MIN}m) — Tetra Tech bucket {BUCKET}"
-        msg["Subject"] = subject
-        msg["From"]    = EMAIL_FROM
-        msg["To"]      = EMAIL_TO
 
         lines = []
         lines.append(f"ALERT: HFRadar products appear stale in the Tetra Tech bucket: {BUCKET}")
@@ -260,12 +252,21 @@ def main():
         lines.append("- This email was generated automatically only because at least one product is stale or missing.")
         lines.append("- For troubleshooting: verify upstream processing and bucket prefixes/permissions.")
 
-        msg.set_content("\n".join(lines))
+        recipients = [address for _, address in getaddresses([EMAIL_TO]) if address]
+        ses_session = boto3.Session(profile_name=SES_AWS_PROFILE)
+        ses = ses_session.client("sesv2", region_name="us-east-1")
+        response = ses.send_email(
+            FromEmailAddress=EMAIL_FROM,
+            Destination={"ToAddresses": recipients},
+            Content={
+                "Simple": {
+                    "Subject": {"Data": subject, "Charset": "UTF-8"},
+                    "Body": {"Text": {"Data": "\n".join(lines), "Charset": "UTF-8"}},
+                }
+            },
+        )
 
-        with smtplib.SMTP_SSL(SMTP_HOST, SMTP_PORT, timeout=10) as s:
-            s.login(SMTP_USER, SMTP_PASS)
-            s.send_message(msg)
-
+        print(f"SES MessageId: {response['MessageId']}")
         print("ALERT SENT. Summary lines:")
         for l in lines[:20]:
             print(l)
